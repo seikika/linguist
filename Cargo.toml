@@ -11,14 +11,13 @@ description = "Seikika's fork of the linguist crate: language detection based on
 license = "MIT"
 repository = "https://github.com/seikika/linguist"
 readme = "README.md"
+keywords = ["language", "detection", "linguist", "github", "syntax"]
+categories = ["development-tools", "parsing", "text-processing"]
 
 # The library keeps upstream's crate name, so `use linguist::…` works with either crate and
 # topic branches stay identical to the pull requests offered upstream (see UPSTREAM.md).
 [lib]
 name = "linguist"
-
-keywords = ["language", "detection", "linguist", "github", "syntax"]
-categories = ["development-tools", "parsing", "text-processing"]
 
 [[bin]]
 name = "linguist"
