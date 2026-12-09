@@ -27,7 +27,14 @@ fn extension_index_matches_languages() {
     for extension in extensions {
         let expected: BTreeSet<String> = LANGUAGES
             .iter()
-            .filter(|(_, l)| l.extensions.iter().flatten().any(|e| e == extension))
+            // Extensions match whatever their case, as upstream's `find_by_extension` does
+            .filter(|(_, l)| {
+                let wanted = extension.to_lowercase();
+                l.extensions
+                    .iter()
+                    .flatten()
+                    .any(|e| e.to_lowercase() == wanted)
+            })
             .map(|(name, _)| name.clone())
             .collect();
         let detected = names(detect_language_by_extension(format!("file{extension}")).unwrap());

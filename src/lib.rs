@@ -226,8 +226,9 @@ pub fn detect_language_by_extension<P: AsRef<Path>>(filepath: P) -> Result<Vec<D
     // returning as soon as any extension has matches. This ensures compound
     // extensions like `.antlers.html` take precedence over their simpler suffix
     // `.html`, preventing the more specific language from being lost during
-    // subsequent disambiguation.
-    let extensions = utils::extract_extensions(filename_str);
+    // subsequent disambiguation. Like upstream's `Language.find_by_extension`, matching
+    // ignores case: `Cinc.Dockerfile` has the extension `.dockerfile`.
+    let extensions = utils::extract_extensions(&filename_str.to_lowercase());
     for extension in extensions.iter().rev() {
         let matching_languages = detected_languages(indexed::languages_by_extension(extension));
         if !matching_languages.is_empty() {
@@ -404,8 +405,9 @@ pub fn disambiguate<P: AsRef<Path>>(
         .strip_prefix('\u{FEFF}')
         .unwrap_or(file_contents);
 
-    // Look up disambiguations in the static index (a binary search)
-    for extension in &utils::extract_extensions(filename_str) {
+    // Look up disambiguations in the static index (a binary search). Upstream's
+    // `Heuristics#matches?` lowercases the filename, so case is ignored here too.
+    for extension in &utils::extract_extensions(&filename_str.to_lowercase()) {
         // Try each disambiguation that applies to this extension
         for disambiguation in indexed::disambiguations_by_extension(extension) {
             // Try each rule in this disambiguation

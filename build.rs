@@ -211,9 +211,10 @@ fn main() {
     let mut by_interpreter: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
     let mut by_alias: BTreeMap<String, usize> = BTreeMap::new();
     for (index, (name, language)) in languages.iter().enumerate() {
+        // Extensions are indexed lowercased, as upstream's `Language.create` does
         for extension in language.extensions.iter().flatten() {
             by_extension
-                .entry(extension.clone())
+                .entry(extension.to_lowercase())
                 .or_default()
                 .insert(index);
         }
@@ -310,7 +311,7 @@ fn main() {
     for (index, disambiguation) in heuristics.disambiguations.iter().enumerate() {
         for extension in &disambiguation.extensions {
             disambiguations_by_extension
-                .entry(extension.clone())
+                .entry(extension.to_lowercase())
                 .or_default()
                 .insert(index);
         }
