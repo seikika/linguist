@@ -11,6 +11,7 @@
 //! - Binary content detection ([`is_binary`], git's rule)
 //! - Upstream's list of popular languages ([`is_popular`], [`popular_languages`])
 //! - Documentation file detection ([`is_documentation`])
+//! - Linguist overrides from `.gitattributes` ([`GitAttributes`])
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
@@ -26,6 +27,7 @@ pub mod utils;
 
 mod binary;
 mod documentation;
+mod gitattributes;
 mod popular;
 mod shebang;
 
@@ -36,6 +38,7 @@ use std::path::Path;
 pub use binary::is_binary;
 pub use documentation::is_documentation;
 pub use error::{LinguistError, Result};
+pub use gitattributes::{GitAttributes, LinguistAttributes};
 pub use popular::{is_popular, popular_languages};
 pub use shebang::{detect_language_by_shebang, shebang_interpreter};
 

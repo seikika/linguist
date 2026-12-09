@@ -42,6 +42,7 @@ A Rust library for programming language detection, inspired by [GitHub Linguist]
 - Tell binary content from text, by git's rule
 - Upstream's list of popular languages, for pickers and summaries
 - Identify documentation (`README`, `LICENSE`, `docs/`, …) as upstream excludes it from statistics
+- Read linguist overrides from `.gitattributes` (`linguist-language`, `linguist-vendored`, …)
 
 ## Usage
 
@@ -155,6 +156,22 @@ use linguist::is_documentation;
 assert!(is_documentation("docs/guide.md")?);
 assert!(is_documentation("crates/foo/README.md")?);
 assert!(!is_documentation("src/main.rs")?);
+```
+
+### Read `.gitattributes` Overrides
+
+Repositories override detection with `linguist-language`, `linguist-vendored`, `linguist-generated`,
+`linguist-documentation` and `linguist-detectable` in `.gitattributes`. `GitAttributes` evaluates
+them with git's pattern rules; a `None` field means "not overridden, use detection".
+
+```rust
+use linguist::GitAttributes;
+
+let mut attributes = GitAttributes::parse(&std::fs::read_to_string(".gitattributes")?, "");
+attributes.add("*.inc linguist-language=PHP\n", "web"); // web/.gitattributes
+
+let attrs = attributes.for_path("web/header.inc")?;
+assert_eq!(attrs.detected_language().unwrap().name, "PHP");
 ```
 
 ## Command-line tool
