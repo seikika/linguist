@@ -7,7 +7,7 @@ const POPULAR_DATA: &str = include_str!("../definitions/popular.yml");
 
 /// Names listed in `popular.yml`, in file order.
 static POPULAR: LazyLock<Vec<String>> = LazyLock::new(|| {
-    serde_yaml_ng::from_str(POPULAR_DATA)
+    serde_norway::from_str(POPULAR_DATA)
         .expect("Failed to parse definitions/popular.yml - this is a bug in the vendored data")
 });
 

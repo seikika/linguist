@@ -46,6 +46,7 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 | `topic/generated` | Port of upstream's `generated.rb` | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
 | `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | unproposed |
 | `topic/extension-case` | Extensions and heuristics match whatever their case, as upstream's `find_by_extension` and `Heuristics#matches?` do | none (behaviour: `file.RS` is Rust) | unproposed |
+| `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | unproposed |
 
 Status is one of: **unproposed**; **PR open #n** (a pull request on drshade/linguist);
 **merged upstream** (in upstream `main`; remove the row once `main` has merged that upstream
@@ -101,6 +102,7 @@ Known interactions between topics, resolved in the merge commit:
 | `src/lib.rs` (`mod` and `pub use` lines, the crate doc list), `README.md` (feature list, sections before "Command-line tool") | Every topic adds lines at the same places | Keep both sides. In `README.md` the shared closing ` ``` ` sits outside the conflict: restore it between the two sections. |
 | `definitions/pull-new.sh`, `MAINTAINING.md`, `AGENTS.md`, `README.md` acknowledgements | `popular` and `documentation` make the same edit and add one file each | Keep both `curl` lines |
 | `topic/cold-start` with `shebang`, `popular`, `gitattributes` | `cold-start` replaces the runtime `HashMap` indexes with static tables; the others were written against the old indexes | Use the static lookups so they don't build `definitions::LANGUAGES`: `popular` uses `definitions::language_index`, `gitattributes` uses `indexed::language_by_alias`, and `shebang`'s interpreter index moves into `build.rs` as `LANGUAGES_BY_INTERPRETER` (`indexed::languages_by_interpreter`, checked in `tests/static_tables.rs`). `main` merges `cold-start` first, so each later merge commit carries its own adaptation. When `cold-start` merges upstream, rebase those topics onto it so the adaptation moves into the topic. |
+| `topic/yaml-norway` with `popular`, `documentation`, `cold-start` | Those topics call `serde_yaml_ng` in code `yaml-norway` doesn't have upstream (`src/popular.rs`, `src/documentation.rs`, `tests/documentation.rs`, the fork's `build.rs`) | Keep `main`'s files and rename every `serde_yaml_ng::` to `serde_norway::`; the dependency lines take `serde_norway = "0.9"` |
 | `topic/cold-start` with `extension-case` | `extension-case` lowercases the keys where upstream builds its `HashMap` indexes (`src/indexed.rs`); `cold-start` builds them in `build.rs` | Lowercase the extension and heuristic keys in `build.rs`, and compare extensions case-insensitively in `tests/static_tables.rs` |
 
 ## Syncing main from upstream
@@ -163,10 +165,12 @@ Seikika could depend on it before the secret existed. Tag `v0.1.0` is on the com
 recorded this, whose crate sources are the same as `ef6d163`'s, so Release runs the workflow
 that skips the upload.
 
-`0.1.1` (extension case, `topic/extension-case`) is prepared on `main` (b8a1fe7, the
-version bump). The token used for `0.1.0` was refused for a new version (403: it lacks the
-publish-update scope), so it awaits the owner: publish it by hand from b8a1fe7, or set
-`CARGO_REGISTRY_TOKEN` and `AUTO_RELEASE` and let Auto-release tag `v0.1.1` and publish.
+`0.1.1` (extension case, `topic/extension-case`; `serde_norway`, `topic/yaml-norway`) is
+prepared on `main`: b8a1fe7 bumped the version, and the `yaml-norway` merge joined it before
+any upload. The token used for `0.1.0` was refused for a new version (403: it lacks the
+publish-update scope), so it awaits the owner: publish it by hand from the `yaml-norway` merge
+commit, or set `CARGO_REGISTRY_TOKEN` and `AUTO_RELEASE` and let Auto-release tag `v0.1.1` and
+publish. Seikika ignores RUSTSEC-2024-0449 in its `osv-scanner.toml` until `0.1.1` is out.
 
 The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
 publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit

@@ -15,7 +15,7 @@ use std::path::PathBuf;
 fn read_yaml<T: serde::de::DeserializeOwned>(path: &str) -> T {
     println!("cargo:rerun-if-changed={path}");
     let file = File::open(path).unwrap_or_else(|e| panic!("Failed to open {path}: {e}"));
-    serde_yaml_ng::from_reader(BufReader::new(file))
+    serde_norway::from_reader(BufReader::new(file))
         .unwrap_or_else(|e| panic!("Failed to parse {path}: {e}"))
 }
 

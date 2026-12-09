@@ -10,7 +10,7 @@ const DOCUMENTATION_DATA: &str = include_str!("../definitions/documentation.yml"
 /// Every pattern in `documentation.yml`, joined into one alternation as upstream's
 /// `BlobHelper::DocumentationRegexp` does, so a path is matched in a single pass.
 static DOCUMENTATION_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    let patterns: Vec<String> = serde_yaml_ng::from_str(DOCUMENTATION_DATA).expect(
+    let patterns: Vec<String> = serde_norway::from_str(DOCUMENTATION_DATA).expect(
         "Failed to parse definitions/documentation.yml - this is a bug in the vendored data",
     );
     Regex::new(&patterns.join("|")).expect("documentation.yml patterns compile")

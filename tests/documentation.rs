@@ -20,7 +20,7 @@ mod test_documentation {
     #[test]
     fn every_documentation_pattern_compiles() {
         let patterns: Vec<String> =
-            serde_yaml_ng::from_str(include_str!("../definitions/documentation.yml")).unwrap();
+            serde_norway::from_str(include_str!("../definitions/documentation.yml")).unwrap();
         assert!(!patterns.is_empty());
         let failures: Vec<String> = patterns
             .iter()
