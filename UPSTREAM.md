@@ -17,7 +17,7 @@ It is written for agents and people alike.
 | `topic/<name>` | One focused change, based on upstream `main`, written as an upstream pull request. Rebased and force-pushed (`--force-with-lease`) as upstream moves. |
 | Definitions | Come from upstream's weekly sync, by merging upstream `main`. Never synced in the fork alone (exception below). |
 | Crate | Package `seikika-linguist`, library name `linguist`, own semver line from `0.1.0`. |
-| Release | Version bump on `main` → CI → Auto-release tags and publishes `seikika-linguist`, only while the `AUTO_RELEASE` variable is `true`. Human go-ahead required. |
+| Release | Version bump on `main` → CI → Auto-release tags and dispatches Release, which publishes `seikika-linguist` through crates.io trusted publishing. Automatic only while the `AUTO_RELEASE` variable is `true`; otherwise a person dispatches Auto-release on `main`. Human go-ahead required. |
 | Upstream pull requests | Opened by the human, never by an agent. |
 
 ## Remotes
@@ -153,24 +153,30 @@ Only with the human's explicit go-ahead; agents prepare the commit and say it's 
    merged and the definitions commit in `definitions/UPSTREAM_COMMIT`.
 3. `cargo update --workspace`, run the checks and `cargo publish --dry-run -p seikika-linguist`,
    commit, push `main`.
-4. When CI passes on `main`, **Auto-release** tags `vX.Y.Z` and dispatches **Release**, which
-   tests and runs `cargo publish -p seikika-linguist`. It needs the repository secret
-   `CARGO_REGISTRY_TOKEN` (a crates.io token with publish scope for `seikika-linguist`), and it
-   runs only while the repository variable `AUTO_RELEASE` is `true`. Both are the owner's to
-   set. Release skips the upload when crates.io already has the version, and still creates
-   the GitHub Release.
+4. **Auto-release** tags `vX.Y.Z` and dispatches **Release**, which tests and runs
+   `cargo publish -p seikika-linguist`. It runs by itself when CI passes on `main` only while
+   the repository variable `AUTO_RELEASE` is `true`; otherwise the release decision is a person
+   dispatching Auto-release on `main` (Actions tab, or
+   `gh workflow run auto-release.yml --repo seikika/linguist --ref main`). Release skips the
+   upload when crates.io already has the version, and still creates the GitHub Release.
+
+   Release publishes through crates.io **trusted publishing**: crates.io trusts
+   `seikika/linguist`'s `release.yml` (configured on 2026-12-09, no environment), and
+   `rust-lang/crates-io-auth-action` trades the job's OIDC token for a publish token that
+   expires within the hour. There is no `CARGO_REGISTRY_TOKEN` secret. Renaming `release.yml`
+   or moving the repository breaks publishing until the trusted publisher is updated on
+   crates.io (the crate's Settings, or `/api/v1/trusted_publishing/github_configs`).
 
 `0.1.0` was published by hand from `ef6d163` on 2026-12-09, with the owner's go-ahead, so that
 Seikika could depend on it before the secret existed. Tag `v0.1.0` is on the commit that
 recorded this, whose crate sources are the same as `ef6d163`'s, so Release runs the workflow
 that skips the upload.
 
-`0.1.1` (extension case, `topic/extension-case`; `serde_norway`, `topic/yaml-norway`) is
-prepared on `main`: b8a1fe7 bumped the version, and the `yaml-norway` merge joined it before
-any upload. The token used for `0.1.0` was refused for a new version (403: it lacks the
-publish-update scope), so it awaits the owner: publish it by hand from the `yaml-norway` merge
-commit, or set `CARGO_REGISTRY_TOKEN` and `AUTO_RELEASE` and let Auto-release tag `v0.1.1` and
-publish. Seikika ignores RUSTSEC-2024-0449 in its `osv-scanner.toml` until `0.1.1` is out.
+`0.1.1` (extension case, `topic/extension-case`; `serde_norway`, `topic/yaml-norway`): b8a1fe7
+bumped the version, and the `yaml-norway` merge joined it before any upload. The token used for
+`0.1.0` was refused for a new version (403: it lacks the publish-update scope), so on the
+owner's go-ahead the fork moved to trusted publishing and `0.1.1` is released by dispatching
+Auto-release on `main`.
 
 The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
 publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit

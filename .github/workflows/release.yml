@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write # create the GitHub Release
+  id-token: write # crates.io trusted publishing: exchange the job's OIDC token for a publish token
 
 env:
   CARGO_TERM_COLOR: always
@@ -37,17 +38,29 @@ jobs:
       # A version already on crates.io (published by hand, or by an earlier run) is skipped, so
       # re-running a release, or tagging a version published by hand, still creates the
       # GitHub Release.
-      - name: Publish to crates.io
+      - name: Check whether the version is on crates.io
+        id: published
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if curl -sSf -A "seikika-linguist-release" \
               "https://crates.io/api/v1/crates/seikika-linguist/$VERSION" >/dev/null; then
             echo "seikika-linguist $VERSION is already on crates.io; not publishing it again."
+            echo "done=true" >> "$GITHUB_OUTPUT"
           else
-            cargo publish -p seikika-linguist
+            echo "done=false" >> "$GITHUB_OUTPUT"
           fi
+      # Trusted publishing: crates.io trusts this workflow (seikika/linguist, release.yml) and
+      # trades the job's OIDC token for a publish token that expires within the hour. No
+      # long-lived CARGO_REGISTRY_TOKEN secret is needed.
+      - name: Authenticate to crates.io
+        if: steps.published.outputs.done == 'false'
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish to crates.io
+        if: steps.published.outputs.done == 'false'
+        run: cargo publish -p seikika-linguist
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
