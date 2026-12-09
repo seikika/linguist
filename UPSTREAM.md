@@ -17,7 +17,7 @@ It is written for agents and people alike.
 | `topic/<name>` | One focused change, based on upstream `main`, written as an upstream pull request. Rebased and force-pushed (`--force-with-lease`) as upstream moves. |
 | Definitions | Come from upstream's weekly sync, by merging upstream `main`. Never synced in the fork alone (exception below). |
 | Crate | Package `seikika-linguist`, library name `linguist`, own semver line from `0.1.0`. |
-| Release | Version bump on `main` → CI → Auto-release tags and publishes `seikika-linguist`. Human go-ahead required. |
+| Release | Version bump on `main` → CI → Auto-release tags and publishes `seikika-linguist`, only while the `AUTO_RELEASE` variable is `true`. Human go-ahead required. |
 | Upstream pull requests | Opened by the human, never by an agent. |
 
 ## Remotes
@@ -151,7 +151,10 @@ Only with the human's explicit go-ahead; agents prepare the commit and say it's 
    commit, push `main`.
 4. When CI passes on `main`, **Auto-release** tags `vX.Y.Z` and dispatches **Release**, which
    tests and runs `cargo publish -p seikika-linguist`. It needs the repository secret
-   `CARGO_REGISTRY_TOKEN` (a crates.io token with publish scope for `seikika-linguist`).
+   `CARGO_REGISTRY_TOKEN` (a crates.io token with publish scope for `seikika-linguist`), and it
+   runs only while the repository variable `AUTO_RELEASE` is `true`. Both are the owner's to
+   set; the first release is `0.1.0`, already in `Cargo.toml`, and is published as soon as
+   they are set and CI next passes on `main`.
 
 The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
 publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit

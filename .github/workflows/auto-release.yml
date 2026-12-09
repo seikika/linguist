@@ -26,7 +26,12 @@ concurrency:
 
 jobs:
   tag:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # The fork releases only once its owner has set the repository variable AUTO_RELEASE to
+    # `true` (with the CARGO_REGISTRY_TOKEN secret); until then a version on main is not a
+    # release decision. See UPSTREAM.md.
+    if: >-
+      vars.AUTO_RELEASE == 'true' && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
