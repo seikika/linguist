@@ -7,6 +7,7 @@
 //! - Vim and Emacs modeline detection
 //! - Content-based heuristic disambiguation
 //! - Vendored file detection
+//! - Linguist overrides from `.gitattributes` ([`GitAttributes`])
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
@@ -19,10 +20,13 @@ pub mod error;
 pub(crate) mod indexed;
 pub mod utils;
 
+mod gitattributes;
+
 use linguist_types::{HeuristicRule, Language};
 use std::path::Path;
 
 pub use error::{LinguistError, Result};
+pub use gitattributes::{GitAttributes, LinguistAttributes};
 
 /// Represents a detected programming language.
 ///
