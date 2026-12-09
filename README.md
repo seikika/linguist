@@ -11,6 +11,7 @@ A Rust library for programming language detection, inspired by [GitHub Linguist]
 - Detect languages from Vim and Emacs modelines (e.g., `vim: ft=ruby`, `-*- mode: ruby -*-`)
 - Disambiguate between multiple languages using content heuristics
 - Identify vendored/third-party files
+- Identify generated files (lock files, minified code, generator output), as upstream does
 
 ## Usage
 
@@ -79,6 +80,19 @@ use linguist::is_vendored;
 
 assert!(is_vendored("node_modules/react/index.js")?);
 assert!(!is_vendored("src/main.rs")?);
+```
+
+### Check if Generated
+
+Path rules (lock files, `node_modules/`, `*.designer.cs`, …) need no content; content rules
+(minified code, `// Code generated … DO NOT EDIT`, protobuf headers, …) apply when it is given.
+
+```rust
+use linguist::is_generated;
+
+assert!(is_generated("Cargo.lock", None)?);
+let content = std::fs::read_to_string("api/client.go")?;
+let generated = is_generated("api/client.go", Some(&content))?;
 ```
 
 ## Command-line tool
