@@ -5,7 +5,7 @@
 use linguist::definitions::{LANGUAGES, VENDOR};
 use linguist::{
     detect_language_by_extension, detect_language_by_filename, detect_language_by_modeline,
-    is_vendored,
+    detect_language_by_shebang, is_vendored,
 };
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -50,6 +50,30 @@ fn filename_index_matches_languages() {
             .collect();
         let detected = names(detect_language_by_filename(Path::new("dir").join(filename)).unwrap());
         assert_eq!(detected, expected, "filename {filename}");
+    }
+}
+
+#[test]
+fn interpreter_index_matches_languages() {
+    let interpreters: BTreeSet<&String> = LANGUAGES
+        .values()
+        .flat_map(|l| l.interpreters.iter().flatten())
+        .collect();
+    assert!(interpreters.len() > 100);
+    for interpreter in interpreters {
+        // The shebang parser strips one `.N` version suffix, so such names never reach the
+        // index; every other interpreter must resolve to exactly its languages
+        if interpreter.contains('.') {
+            continue;
+        }
+        let expected: BTreeSet<String> = LANGUAGES
+            .iter()
+            .filter(|(_, l)| l.interpreters.iter().flatten().any(|i| i == interpreter))
+            .map(|(name, _)| name.clone())
+            .collect();
+        let shebang = format!("#!/usr/bin/env {interpreter}\n");
+        let detected = names(detect_language_by_shebang(&shebang).unwrap());
+        assert_eq!(detected, expected, "interpreter {interpreter}");
     }
 }
 

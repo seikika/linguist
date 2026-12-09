@@ -208,6 +208,7 @@ fn main() {
 
     let mut by_extension: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
     let mut by_filename: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
+    let mut by_interpreter: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
     let mut by_alias: BTreeMap<String, usize> = BTreeMap::new();
     for (index, (name, language)) in languages.iter().enumerate() {
         for extension in language.extensions.iter().flatten() {
@@ -222,6 +223,12 @@ fn main() {
                 .or_default()
                 .insert(index);
         }
+        for interpreter in language.interpreters.iter().flatten() {
+            by_interpreter
+                .entry(interpreter.clone())
+                .or_default()
+                .insert(index);
+        }
         // Upstream's `find_by_alias`: the default alias (the name lowercased, whitespace
         // replaced by `-`) plus every listed alias, lowercased
         let default_alias = name.to_lowercase().replace(char::is_whitespace, "-");
@@ -232,6 +239,7 @@ fn main() {
     }
     write_index(&mut out, "LANGUAGES_BY_EXTENSION", &by_extension);
     write_index(&mut out, "LANGUAGES_BY_FILENAME", &by_filename);
+    write_index(&mut out, "LANGUAGES_BY_INTERPRETER", &by_interpreter);
     writeln!(
         out,
         "pub(crate) static LANGUAGES_BY_ALIAS: [(&str, u16); {}] = [",

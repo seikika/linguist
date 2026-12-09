@@ -1,7 +1,7 @@
 use crate::definitions::{
     self, DISAMBIGUATIONS, DISAMBIGUATIONS_BY_EXTENSION, DisambiguationData,
     HEURISTIC_PATTERN_COUNT, HEURISTIC_PATTERNS, LANGUAGES_BY_ALIAS, LANGUAGES_BY_EXTENSION,
-    LANGUAGES_BY_FILENAME, NAMED_PATTERNS, VENDOR_COUNT, VENDOR_DATA,
+    LANGUAGES_BY_FILENAME, LANGUAGES_BY_INTERPRETER, NAMED_PATTERNS, VENDOR_COUNT, VENDOR_DATA,
 };
 use crate::error::{LinguistError, Result};
 use fancy_regex::Regex;
@@ -27,6 +27,12 @@ pub fn languages_by_extension(extension: &str) -> &'static [u16] {
 /// Indices into `LANGUAGE_DATA` of the languages with this exact filename, sorted by name.
 pub fn languages_by_filename(filename: &str) -> &'static [u16] {
     lookup(&LANGUAGES_BY_FILENAME, filename).map_or(&[], |v| *v)
+}
+
+/// Indices into `LANGUAGE_DATA` of the languages run by this interpreter (the `interpreters`
+/// lists in languages.yml), sorted by name; upstream's `Language.find_by_interpreter`.
+pub fn languages_by_interpreter(interpreter: &str) -> &'static [u16] {
+    lookup(&LANGUAGES_BY_INTERPRETER, interpreter).map_or(&[], |v| *v)
 }
 
 /// The language with this lowercased alias, mirroring upstream's `Language.find_by_alias`:
