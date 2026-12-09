@@ -11,6 +11,7 @@ A Rust library for programming language detection, inspired by [GitHub Linguist]
 - Detect languages from Vim and Emacs modelines (e.g., `vim: ft=ruby`, `-*- mode: ruby -*-`)
 - Disambiguate between multiple languages using content heuristics
 - Identify vendored/third-party files
+- Identify documentation (`README`, `LICENSE`, `docs/`, …) as upstream excludes it from statistics
 
 ## Usage
 
@@ -81,6 +82,16 @@ assert!(is_vendored("node_modules/react/index.js")?);
 assert!(!is_vendored("src/main.rs")?);
 ```
 
+### Check if Documentation
+
+```rust
+use linguist::is_documentation;
+
+assert!(is_documentation("docs/guide.md")?);
+assert!(is_documentation("crates/foo/README.md")?);
+assert!(!is_documentation("src/main.rs")?);
+```
+
 ## Command-line tool
 
 A small CLI is included behind the optional `cli` feature (so library users don't pull in its dependencies):
@@ -94,7 +105,7 @@ linguist src/main.rs Makefile script.py
 
 Special thanks to [@vcfxb](https://github.com/vcfxb) for graciously donating the crates.io name "linguist" to this project!
 
-This project is inspired by and uses language definitions from [GitHub Linguist](https://github.com/github/linguist), maintained by GitHub and its contributors. The language definitions (`definitions/languages.yml`, `definitions/heuristics.yml`, `definitions/vendor.yml`) are derived from this project.
+This project is inspired by and uses language definitions from [GitHub Linguist](https://github.com/github/linguist), maintained by GitHub and its contributors. The language definitions and data files in `definitions/` (`languages.yml`, `heuristics.yml`, `vendor.yml` and the others fetched by `definitions/pull-new.sh`) are derived from this project.
 
 ## Contributing
 

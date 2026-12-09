@@ -7,6 +7,7 @@
 //! - Vim and Emacs modeline detection
 //! - Content-based heuristic disambiguation
 //! - Vendored file detection
+//! - Documentation file detection ([`is_documentation`])
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
@@ -19,9 +20,12 @@ pub mod error;
 pub(crate) mod indexed;
 pub mod utils;
 
+mod documentation;
+
 use linguist_types::{HeuristicRule, Language};
 use std::path::Path;
 
+pub use documentation::is_documentation;
 pub use error::{LinguistError, Result};
 
 /// Represents a detected programming language.
