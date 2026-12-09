@@ -9,6 +9,7 @@
 //! - Vendored file detection
 //! - Binary content detection ([`is_binary`], git's rule)
 //! - Upstream's list of popular languages ([`is_popular`], [`popular_languages`])
+//! - Documentation file detection ([`is_documentation`])
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
@@ -23,6 +24,7 @@ pub(crate) mod indexed;
 pub mod utils;
 
 mod binary;
+mod documentation;
 mod popular;
 
 use definitions::RuleData;
@@ -30,6 +32,7 @@ use linguist_types::Language;
 use std::path::Path;
 
 pub use binary::is_binary;
+pub use documentation::is_documentation;
 pub use error::{LinguistError, Result};
 pub use popular::{is_popular, popular_languages};
 
