@@ -13,7 +13,7 @@ This crate vendors two sets of files from upstream, pinned to a single upstream 
 
 | What | Location | Pulled by |
 |------|----------|-----------|
-| Language/heuristic/vendor definitions | `definitions/*.yml` | `definitions/pull-new.sh` |
+| Language/heuristic/vendor definitions and other data files | `definitions/*.yml` | `definitions/pull-new.sh` |
 | Detection test fixtures | `tests/samples/` | `tests/pull-samples.sh` |
 
 **They are always a matched pair.** `pull-new.sh` snapshots upstream HEAD and records its commit SHA in `definitions/UPSTREAM_COMMIT`; `pull-samples.sh` fetches the samples from exactly that commit. This keeps the samples test deterministic: the samples always correspond to the committed definitions, no matter when they are fetched. (Upstream changes language names, sample categorisation, and definitions in the same commits, so mixing snapshots causes spurious failures.)
@@ -35,6 +35,14 @@ cargo test
 ```
 
 Then commit the resulting diffs: `definitions/*.yml`, `definitions/UPSTREAM_COMMIT`, and any `tests/samples.rs` change (see below).
+
+To vendor another upstream data file, add it to the list in `pull-new.sh` and re-fetch the current snapshot rather than upstream HEAD, so every file still comes from the commit in `UPSTREAM_COMMIT`:
+
+```bash
+bash definitions/pull-new.sh "$(cat definitions/UPSTREAM_COMMIT)"
+```
+
+The existing files come back unchanged; commit the new one as the script wrote it.
 
 ### If a heuristic regex fails to compile after a pull
 
