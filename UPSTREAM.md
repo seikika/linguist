@@ -153,8 +153,13 @@ Only with the human's explicit go-ahead; agents prepare the commit and say it's 
    tests and runs `cargo publish -p seikika-linguist`. It needs the repository secret
    `CARGO_REGISTRY_TOKEN` (a crates.io token with publish scope for `seikika-linguist`), and it
    runs only while the repository variable `AUTO_RELEASE` is `true`. Both are the owner's to
-   set; the first release is `0.1.0`, already in `Cargo.toml`, and is published as soon as
-   they are set and CI next passes on `main`.
+   set. Release skips the upload when crates.io already has the version, and still creates
+   the GitHub Release.
+
+`0.1.0` was published by hand from `ef6d163` on 2026-12-09, with the owner's go-ahead, so that
+Seikika could depend on it before the secret existed. Tag `v0.1.0` is on the commit that
+recorded this, whose crate sources are the same as `ef6d163`'s, so Release runs the workflow
+that skips the upload.
 
 The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
 publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit
