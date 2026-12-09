@@ -2,20 +2,27 @@
 members = ["linguist-types"]
 
 [package]
-name = "linguist"
-version = "0.1.18"
+name = "seikika-linguist"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 
-description = "Programming language detection library based on Github Linguist."
+description = "Seikika's fork of the linguist crate: language detection based on GitHub Linguist, plus shebang, .gitattributes, generated, documentation and binary detection."
 license = "MIT"
-repository = "https://github.com/drshade/linguist"
+repository = "https://github.com/seikika/linguist"
+readme = "README.md"
+
+# The library keeps upstream's crate name, so `use linguist::…` works with either crate and
+# topic branches stay identical to the pull requests offered upstream (see UPSTREAM.md).
+[lib]
+name = "linguist"
 
 keywords = ["language", "detection", "linguist", "github", "syntax"]
 categories = ["development-tools", "parsing", "text-processing"]
 
 [[bin]]
 name = "linguist"
+path = "src/main.rs"
 required-features = ["cli"]
 
 [dependencies]

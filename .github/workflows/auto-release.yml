@@ -36,7 +36,7 @@ jobs:
       - name: Check whether Cargo.toml's version is already tagged
         id: decide
         run: |
-          VERSION=$(cargo metadata --format-version=1 --no-deps | jq -r '.packages[] | select(.name == "linguist") | .version')
+          VERSION=$(cargo metadata --format-version=1 --no-deps | jq -r '.packages[] | select(.name == "seikika-linguist") | .version')
           TAG="v$VERSION"
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
             echo "release=false" >> "$GITHUB_OUTPUT"

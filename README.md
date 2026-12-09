@@ -1,3 +1,30 @@
+# seikika-linguist
+
+Seikika's fork of [drshade/linguist](https://github.com/drshade/linguist), published as
+`seikika-linguist`. It carries changes Seikika needs while they are offered upstream:
+shebang detection, `.gitattributes` overrides, generated, documentation and binary
+detection, upstream's popular-language list, and a faster cold start. Each is a topic branch
+listed in [UPSTREAM.md](UPSTREAM.md); once all have merged upstream this crate will be
+deprecated in favour of `linguist`.
+
+The library keeps the name `linguist`, so code reads the same with either crate:
+
+```toml
+[dependencies]
+seikika-linguist = "0.1"
+```
+
+```rust
+use linguist::detect_language;
+```
+
+**Upstream base:** drshade/linguist `d6f1fdc` (linguist 0.1.18), definitions from
+github-linguist/linguist `14ac04a`.
+
+The rest of this README is upstream's.
+
+---
+
 # Linguist
 
 A Rust library for programming language detection, inspired by [GitHub Linguist](https://github.com/github/linguist). Detects programming languages by file extension, filename, editor modelines, and content-based heuristics.

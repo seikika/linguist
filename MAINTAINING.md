@@ -1,5 +1,10 @@
 # Maintaining
 
+> **seikika-linguist:** this fork follows upstream's process below except where
+> [UPSTREAM.md](UPSTREAM.md) says otherwise: definitions arrive by merging upstream `main`
+> (the weekly sync workflow is replaced by an upstream-drift check), and releases publish
+> `seikika-linguist`.
+
 How to keep this crate in sync with upstream [github-linguist](https://github.com/github-linguist/linguist), and how releases work.
 
 ## Upstream data sources

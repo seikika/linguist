@@ -4,6 +4,13 @@ Rust library (+ optional CLI) for programming language detection, vendoring
 definitions from upstream [github-linguist](https://github.com/github-linguist/linguist).
 Process docs (syncing, releasing) live in [MAINTAINING.md](MAINTAINING.md).
 
+**This is Seikika's fork** (`seikika-linguist`) of
+[drshade/linguist](https://github.com/drshade/linguist). Read [UPSTREAM.md](UPSTREAM.md)
+before any change: every change is a `topic/<name>` branch based on upstream `main` and
+written as an upstream pull request; `main` only merges upstream, the packaging commit and
+those topics. UPSTREAM.md overrides MAINTAINING.md where they differ (syncing, releasing,
+branch protection).
+
 **Contributing a change?** Read [CONTRIBUTING.md](CONTRIBUTING.md) first —
 it determines whether your change even belongs in this repo.
 
@@ -37,25 +44,33 @@ Hand edits will be silently overwritten by the next sync.
 - Definitions and samples must come from the same upstream commit — always
   re-run `tests/pull-samples.sh` after `pull-new.sh`.
 
-## Mutation responsibility stays with the human
+## Mutation responsibility (in this fork)
 
-Agents are welcome — encouraged — to write and maintain code here: edit
-files, run tests, refactor, prepare everything. But actions that mutate
-shared or published state belong to the human owning the work, because they
-carry the accountability for them:
+Agents are welcome to write and maintain code here: edit files, run tests,
+refactor, prepare everything. In this fork, when the user asks, agents may
+also:
 
-- `git commit`, `git push`, creating or deleting branches and tags
-- merging/accepting PRs (including Dependabot and sync-workflow PRs)
-- publishing (`cargo publish`) or anything else that leaves the machine
+- commit, create topic branches, and push `topic/*` branches (force-pushing
+  a topic branch only with `--force-with-lease`, after a rebase);
+- merge topic branches and upstream `main` into `main` and push `main`
+  (never force-push or rebase `main`).
 
-Work to a finished, verified state in the working tree, then report what's
-ready and suggest commit boundaries — and stop there. If you're assisting a
-contributor, the same rule applies in their fork: your human reviews, owns
-the commits, and opens the PR. Exception: the repository's own automation
-(the sync workflow opening its weekly PR) is sanctioned; a human still
-merges it.
+Still the human's, and only with their explicit go-ahead:
+
+- opening, updating or merging pull requests on upstream
+  (drshade/linguist) or anywhere else;
+- version bumps meant as releases, tags, and publishing (`cargo publish`);
+- deleting branches other than topic branches that merged upstream.
+
+Report what you pushed (branches and commit SHAs) and what is ready for the
+human to propose or release. See [UPSTREAM.md](UPSTREAM.md#who-may-do-what).
 
 ## Workspace and releases
+
+In this fork the root package is `seikika-linguist` (library name `linguist`)
+with its own version line; releasing it is described in
+[UPSTREAM.md](UPSTREAM.md#releasing-seikika-linguist), and the fork never
+publishes `linguist-types`. Upstream's process, for reference:
 
 Two independently versioned crates: `linguist` (root) and `linguist-types/`.
 Merging a version bump to main *is* a release: once CI passes, the

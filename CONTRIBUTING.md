@@ -1,5 +1,10 @@
 # Contributing
 
+> **seikika-linguist** is Seikika's fork of
+> [drshade/linguist](https://github.com/drshade/linguist). Changes that could go upstream
+> are made as `topic/<name>` branches based on upstream `main` and offered there; see
+> [UPSTREAM.md](UPSTREAM.md). The rest of this guide is upstream's and applies to every topic.
+
 Thanks for contributing! A few notes make the process smooth for everyone.
 
 ## Does your change belong here or upstream?

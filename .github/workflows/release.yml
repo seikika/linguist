@@ -24,7 +24,7 @@ jobs:
       # cleanup also trips over the target/package/ dir that `cargo publish` leaves behind.
       - name: Verify tag matches Cargo.toml version
         run: |
-          CARGO_VERSION=$(cargo metadata --format-version=1 --no-deps | jq -r '.packages[] | select(.name == "linguist") | .version')
+          CARGO_VERSION=$(cargo metadata --format-version=1 --no-deps | jq -r '.packages[] | select(.name == "seikika-linguist") | .version')
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           if [ "$CARGO_VERSION" != "$TAG_VERSION" ]; then
             echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version $CARGO_VERSION" >&2
@@ -35,7 +35,7 @@ jobs:
       - name: Test
         run: cargo test --features cli
       - name: Publish to crates.io
-        run: cargo publish
+        run: cargo publish -p seikika-linguist
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
       - name: Create GitHub Release
