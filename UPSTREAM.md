@@ -163,6 +163,9 @@ Seikika could depend on it before the secret existed. Tag `v0.1.0` is on the com
 recorded this, whose crate sources are the same as `ef6d163`'s, so Release runs the workflow
 that skips the upload.
 
+`0.1.1` (extension case, `topic/extension-case`) was published by hand the same way on
+2026-12-09, from the commit that bumped the version; tag `v0.1.1` belongs on that commit.
+
 The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
 publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit
 renames it to `seikika-linguist-types` first.
