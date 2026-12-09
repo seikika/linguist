@@ -38,15 +38,15 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 
 | Branch | Change | Public API | Status |
 |---|---|---|---|
-| `topic/binary` | Binary detection by git's rule (NUL in the first 8000 bytes) | `is_binary(&[u8]) -> bool` | unproposed |
+| `topic/binary` | Binary detection by git's rule (NUL in the first 8000 bytes) | `is_binary(&[u8]) -> bool` | PR open [#31](https://github.com/drshade/linguist/pull/31) |
 | `topic/popular` | Vendor `popular.yml` | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | unproposed |
 | `topic/documentation` | Vendor `documentation.yml` | `is_documentation(path) -> Result<bool>` | unproposed |
-| `topic/shebang` | Shebang strategy, run between filename and extension in `detect_language` | `detect_language_by_shebang(&str)`, `shebang_interpreter(&str) -> Option<String>` | unproposed |
+| `topic/shebang` | Shebang strategy, run between filename and extension in `detect_language` | `detect_language_by_shebang(&str)`, `shebang_interpreter(&str) -> Option<String>` | PR open [#32](https://github.com/drshade/linguist/pull/32) |
 | `topic/gitattributes` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | unproposed |
 | `topic/generated` | Port of upstream's `generated.rb` | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
-| `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | unproposed |
-| `topic/extension-case` | Extensions and heuristics match whatever their case, as upstream's `find_by_extension` and `Heuristics#matches?` do | none (behaviour: `file.RS` is Rust) | unproposed |
-| `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | unproposed |
+| `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | PR open [#33](https://github.com/drshade/linguist/pull/33) |
+| `topic/extension-case` | Extensions and heuristics match whatever their case, as upstream's `find_by_extension` and `Heuristics#matches?` do | none (behaviour: `file.RS` is Rust) | PR open [#30](https://github.com/drshade/linguist/pull/30) |
+| `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | PR open [#29](https://github.com/drshade/linguist/pull/29) |
 
 Status is one of: **unproposed**; **PR open #n** (a pull request on drshade/linguist);
 **merged upstream** (in upstream `main`; remove the row once `main` has merged that upstream
