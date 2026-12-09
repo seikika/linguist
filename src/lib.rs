@@ -7,6 +7,7 @@
 //! - Vim and Emacs modeline detection
 //! - Content-based heuristic disambiguation
 //! - Vendored file detection
+//! - Binary content detection ([`is_binary`], git's rule)
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
@@ -20,10 +21,13 @@ pub mod error;
 pub(crate) mod indexed;
 pub mod utils;
 
+mod binary;
+
 use definitions::RuleData;
 use linguist_types::Language;
 use std::path::Path;
 
+pub use binary::is_binary;
 pub use error::{LinguistError, Result};
 
 /// Represents a detected programming language.
