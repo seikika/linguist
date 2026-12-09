@@ -9,6 +9,7 @@
 //! - Content-based heuristic disambiguation
 //! - Vendored file detection
 //! - Binary content detection ([`is_binary`], git's rule)
+//! - Linguist overrides from `.gitattributes` ([`GitAttributes`])
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
@@ -22,6 +23,7 @@ pub(crate) mod indexed;
 pub mod utils;
 
 mod binary;
+mod gitattributes;
 mod shebang;
 
 use linguist_types::{HeuristicRule, Language};
@@ -29,6 +31,7 @@ use std::path::Path;
 
 pub use binary::is_binary;
 pub use error::{LinguistError, Result};
+pub use gitattributes::{GitAttributes, LinguistAttributes};
 pub use shebang::{detect_language_by_shebang, shebang_interpreter};
 
 /// Represents a detected programming language.
