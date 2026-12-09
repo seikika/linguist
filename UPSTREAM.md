@@ -163,8 +163,10 @@ Seikika could depend on it before the secret existed. Tag `v0.1.0` is on the com
 recorded this, whose crate sources are the same as `ef6d163`'s, so Release runs the workflow
 that skips the upload.
 
-`0.1.1` (extension case, `topic/extension-case`) was published by hand the same way on
-2026-12-09, from the commit that bumped the version; tag `v0.1.1` belongs on that commit.
+`0.1.1` (extension case, `topic/extension-case`) is prepared on `main` (b8a1fe7, the
+version bump). The token used for `0.1.0` was refused for a new version (403: it lacks the
+publish-update scope), so it awaits the owner: publish it by hand from b8a1fe7, or set
+`CARGO_REGISTRY_TOKEN` and `AUTO_RELEASE` and let Auto-release tag `v0.1.1` and publish.
 
 The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
 publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit
