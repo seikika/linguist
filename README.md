@@ -43,6 +43,7 @@ A Rust library for programming language detection, inspired by [GitHub Linguist]
 - Upstream's list of popular languages, for pickers and summaries
 - Identify documentation (`README`, `LICENSE`, `docs/`, …) as upstream excludes it from statistics
 - Read linguist overrides from `.gitattributes` (`linguist-language`, `linguist-vendored`, …)
+- Identify generated files (lock files, minified code, generator output), as upstream does
 
 ## Usage
 
@@ -172,6 +173,19 @@ attributes.add("*.inc linguist-language=PHP\n", "web"); // web/.gitattributes
 
 let attrs = attributes.for_path("web/header.inc")?;
 assert_eq!(attrs.detected_language().unwrap().name, "PHP");
+```
+
+### Check if Generated
+
+Path rules (lock files, `node_modules/`, `*.designer.cs`, …) need no content; content rules
+(minified code, `// Code generated … DO NOT EDIT`, protobuf headers, …) apply when it is given.
+
+```rust
+use linguist::is_generated;
+
+assert!(is_generated("Cargo.lock", None)?);
+let content = std::fs::read_to_string("api/client.go")?;
+let generated = is_generated("api/client.go", Some(&content))?;
 ```
 
 ## Command-line tool
