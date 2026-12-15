@@ -38,10 +38,10 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 
 | Branch | Change | Public API | Status |
 |---|---|---|---|
-| `topic/popular-codegen` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | unproposed |
-| `topic/documentation-codegen` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | unproposed |
-| `topic/gitattributes-codegen` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | unproposed |
-| `topic/generated-codegen` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
+| `topic/popular-codegen` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | PR open [#41](https://github.com/drshade/linguist/pull/41) |
+| `topic/documentation-codegen` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | PR open [#42](https://github.com/drshade/linguist/pull/42) |
+| `topic/gitattributes-codegen` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | PR open [#44](https://github.com/drshade/linguist/pull/44) |
+| `topic/generated-codegen` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | PR open [#43](https://github.com/drshade/linguist/pull/43) |
 | `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | superseded upstream: `linguist-codegen` and `src/generated.rs` (ab78176, e9bdb80); PR [#33](https://github.com/drshade/linguist/pull/33) can be closed |
 | `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | superseded upstream: `serde-saphyr`, at build time only (6c6721b); PR [#29](https://github.com/drshade/linguist/pull/29) can be closed |
 
