@@ -38,31 +38,39 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 
 | Branch | Change | Public API | Status |
 |---|---|---|---|
-| `topic/binary` | Binary detection by git's rule (NUL in the first 8000 bytes) | `is_binary(&[u8]) -> bool` | PR open [#31](https://github.com/drshade/linguist/pull/31) |
-| `topic/popular` | Vendor `popular.yml` | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | unproposed |
-| `topic/documentation` | Vendor `documentation.yml` | `is_documentation(path) -> Result<bool>` | unproposed |
-| `topic/shebang` | Shebang strategy, run between filename and extension in `detect_language` | `detect_language_by_shebang(&str)`, `shebang_interpreter(&str) -> Option<String>` | PR open [#32](https://github.com/drshade/linguist/pull/32) |
+| `topic/popular` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | unproposed |
+| `topic/documentation` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | unproposed |
 | `topic/gitattributes` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | unproposed |
-| `topic/generated` | Port of upstream's `generated.rb` | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
-| `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | PR open [#33](https://github.com/drshade/linguist/pull/33) |
-| `topic/extension-case` | Extensions and heuristics match whatever their case, as upstream's `find_by_extension` and `Heuristics#matches?` do | none (behaviour: `file.RS` is Rust) | PR open [#30](https://github.com/drshade/linguist/pull/30) |
-| `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | PR open [#29](https://github.com/drshade/linguist/pull/29) |
+| `topic/generated` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
+| `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | superseded upstream: `linguist-codegen` and `src/generated.rs` (ab78176, e9bdb80); PR [#33](https://github.com/drshade/linguist/pull/33) can be closed |
+| `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | superseded upstream: `serde-saphyr`, at build time only (6c6721b); PR [#29](https://github.com/drshade/linguist/pull/29) can be closed |
+
+Merged upstream and deleted: `topic/binary` ([#31](https://github.com/drshade/linguist/pull/31)),
+`topic/extension-case` ([#30](https://github.com/drshade/linguist/pull/30)) and `topic/shebang`
+(offered as [#32](https://github.com/drshade/linguist/pull/32); its commits are in upstream
+`main`, with UTF-8 handling added upstream in #34). `main` took them in the upstream merge of
+2026-12-15.
 
 Status is one of: **unproposed**; **PR open #n** (a pull request on drshade/linguist);
 **merged upstream** (in upstream `main`; remove the row once `main` has merged that upstream
-commit and the branch is deleted); **rejected: why** (then decide: keep it as a fork-only
-topic, or drop it). Update this table in the same commit that changes a topic's state.
+commit and the branch is deleted); **superseded upstream: how** (upstream solved it another
+way; its code leaves `main` in the upstream merge, and the branch is deleted once the human has
+closed its pull request); **rejected: why** (then decide: keep it as a fork-only topic, or drop
+it). Update this table in the same commit that changes a topic's state.
 
 ### Rules for a topic
 
 - One change per branch, with tests for each detection method it touches
   ([CONTRIBUTING.md](CONTRIBUTING.md)). Start from upstream: `git switch -c topic/NAME upstream/main`.
-- Keep it opened-as-is mergeable upstream: upstream crate names (`linguist`, `linguist-types`),
-  no version bumps, no fork documentation, MSRV from `rust-version`.
-- Run the checks before pushing (after `bash tests/pull-samples.sh` once per checkout):
-  `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`,
-  `cargo clippy --all-targets --features cli -- -D warnings`, `cargo test`,
-  `cargo test --features cli`, and `cargo +1.88 check --all-targets --features cli`.
+- Keep it opened-as-is mergeable upstream: upstream crate names (`linguist`, `linguist-cli`,
+  `linguist-codegen`), no version bumps, no fork documentation, MSRV from `rust-version`.
+- Run CI's checks before pushing (after `bash tests/pull-samples.sh` once per checkout):
+  `cargo fmt --all --check`; `cargo run --locked -p linguist-codegen` then
+  `git diff --exit-code -- src/generated.rs`; `cargo clippy --locked --workspace --all-targets -- -D warnings`;
+  `cargo test --workspace --locked`; and `cargo +1.89 check --workspace --all-targets --locked`.
+- The library reads no YAML at run time. A vendored data file reaches the library as a table
+  that `linguist-codegen` writes into `src/generated.rs` (as `POPULAR` and `DOCUMENTATION` do);
+  commit the regenerated file with the change.
 - Never hand-edit vendored files. To vendor another upstream file, add it to
   `definitions/pull-new.sh` and run `bash definitions/pull-new.sh "$(cat definitions/UPSTREAM_COMMIT)"`,
   which fetches it from the pinned commit and leaves the existing files unchanged.
@@ -99,11 +107,8 @@ Known interactions between topics, resolved in the merge commit:
 
 | Files | What happens | Resolution |
 |---|---|---|
-| `src/lib.rs` (`mod` and `pub use` lines, the crate doc list), `README.md` (feature list, sections before "Command-line tool") | Every topic adds lines at the same places | Keep both sides. In `README.md` the shared closing ` ``` ` sits outside the conflict: restore it between the two sections. |
-| `definitions/pull-new.sh`, `MAINTAINING.md`, `AGENTS.md`, `README.md` acknowledgements | `popular` and `documentation` make the same edit and add one file each | Keep both `curl` lines |
-| `topic/cold-start` with `shebang`, `popular`, `gitattributes` | `cold-start` replaces the runtime `HashMap` indexes with static tables; the others were written against the old indexes | Use the static lookups so they don't build `definitions::LANGUAGES`: `popular` uses `definitions::language_index`, `gitattributes` uses `indexed::language_by_alias`, and `shebang`'s interpreter index moves into `build.rs` as `LANGUAGES_BY_INTERPRETER` (`indexed::languages_by_interpreter`, checked in `tests/static_tables.rs`). `main` merges `cold-start` first, so each later merge commit carries its own adaptation. When `cold-start` merges upstream, rebase those topics onto it so the adaptation moves into the topic. |
-| `topic/yaml-norway` with `popular`, `documentation`, `cold-start` | Those topics call `serde_yaml_ng` in code `yaml-norway` doesn't have upstream (`src/popular.rs`, `src/documentation.rs`, `tests/documentation.rs`, the fork's `build.rs`) | Keep `main`'s files and rename every `serde_yaml_ng::` to `serde_norway::`; the dependency lines take `serde_norway = "0.9"` |
-| `topic/cold-start` with `extension-case` | `extension-case` lowercases the keys where upstream builds its `HashMap` indexes (`src/indexed.rs`); `cold-start` builds them in `build.rs` | Lowercase the extension and heuristic keys in `build.rs`, and compare extensions case-insensitively in `tests/static_tables.rs` |
+| `src/lib.rs` (`mod` and `pub use` lines, the crate doc list), `README.md` (feature list, sections before "Command-line tool") | Every topic adds lines at the same places | Keep both sides, then `cargo fmt --all` sorts the `mod` and `pub use` lines. In `README.md` the shared closing ` ``` ` sits outside the conflict: restore it between the two sections. |
+| `linguist-codegen/src/main.rs`, `src/generated.rs`, `src/definitions.rs`, `definitions/pull-new.sh`, `MAINTAINING.md`, `AGENTS.md` | `popular` and `documentation` each read one more YAML file, emit one more table and add one `curl` line | Keep both sides of `main.rs`, `definitions.rs` and `pull-new.sh`; take either `src/generated.rs` and rerun `cargo run --locked -p linguist-codegen` (never hand-merge it). |
 
 ## Syncing main from upstream
 
@@ -120,11 +125,15 @@ Then resolve conflicts:
 | Conflict | Resolution |
 |---|---|
 | `definitions/*.yml`, `definitions/UPSTREAM_COMMIT` | Take upstream's (`git checkout --theirs`). Never hand-merge vendored data. |
-| `Cargo.toml` `name`, `version`, `description`, `repository`, `[lib]` | Keep ours. Take upstream's dependency changes. Upstream's sync pull requests bump upstream's own version; ignore that bump. |
+| `src/generated.rs` | Rerun `cargo run --locked -p linguist-codegen` once the other conflicts are resolved; never hand-merge it. |
+| `Cargo.toml` | Keep ours in `[package]`: `name`, `version` (the fork's own line, not `version.workspace`), `description`, `repository`, `readme`, and `[lib]`. Take upstream's workspace and dependency changes, and ignore upstream's version bumps. |
+| `linguist-cli/Cargo.toml` | Keep `publish = false` and the dependency `linguist = { path = "..", package = "seikika-linguist" }`: the fork publishes only `seikika-linguist`. |
 | `Cargo.lock` | Take either side, then `cargo update --workspace` to rewrite it for `seikika-linguist`. |
 | `.github/workflows/sync-upstream.yml` (modify/delete) | Keep it deleted: `upstream-drift.yml` replaces it in the fork. |
-| `.github/workflows/*release*.yml`, `ci.yml` | Take upstream's change, then keep the package name `seikika-linguist`. |
+| `.github/workflows/ci.yml` | Take upstream's `test` and `msrv` jobs, with the MSRV read from `seikika-linguist`. Leave out the untagged-version step and the `release`, `dependabot`, `merge-dependabot` and `merge-sync` jobs: the fork releases only through Auto-release, and takes its dependencies from upstream. |
+| `.github/workflows/release.yml`, `auto-release.yml` | Keep ours. crates.io trusts `release.yml` by name for trusted publishing; upstream calls its release from `ci.yml` with a token secret instead. Take upstream's test commands where they changed (`cargo test --workspace --locked`). |
 | A file a merged topic also changed | If upstream merged that topic, take upstream's version (`--theirs`); otherwise resolve as for a topic merge. |
+| A topic's own files, when upstream changed what the topic is built on | Port the topic onto upstream `main` first (rebase it and adapt it), merge upstream with the topic's files removed, then merge the ported topic, so every commit builds. The 2026-12-15 sync did this when upstream moved to generated tables. |
 
 Afterwards run `bash tests/pull-samples.sh` (upstream may have moved `UPSTREAM_COMMIT`) and
 every check, then push `main`. The weekly **Upstream drift** workflow fails while upstream
@@ -178,9 +187,10 @@ bumped the version, and the `yaml-norway` merge joined it before any upload. The
 owner's go-ahead the fork moved to trusted publishing and `0.1.1` is released by dispatching
 Auto-release on `main`.
 
-The fork depends on the published `linguist-types` crate (`version = "0.1"`); it never
-publishes `linguist-types`. If a topic must change `linguist-types`, the packaging commit
-renames it to `seikika-linguist-types` first.
+Upstream retired `linguist-types` in 0.2.0, so the fork no longer depends on it. That release
+also changed the public API (`definitions::LANGUAGES` is a slice of `Language` with `&'static str`
+fields, and the CLI moved to `linguist-cli`), so the next `seikika-linguist` built on it is a
+minor bump, `0.2.0`, and Seikika's adapter needs updating to use it.
 
 ## Does the fork still need to exist?
 
