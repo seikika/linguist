@@ -42,14 +42,16 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 | `topic/documentation-codegen` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | PR open [#42](https://github.com/drshade/linguist/pull/42) |
 | `topic/gitattributes-codegen` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | PR open [#44](https://github.com/drshade/linguist/pull/44) |
 | `topic/generated-codegen` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | PR open [#43](https://github.com/drshade/linguist/pull/43) |
-| `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | superseded upstream: `linguist-codegen` and `src/generated.rs` (ab78176, e9bdb80); PR [#33](https://github.com/drshade/linguist/pull/33) can be closed |
-| `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | superseded upstream: `serde-saphyr`, at build time only (6c6721b); PR [#29](https://github.com/drshade/linguist/pull/29) can be closed |
 
 The four `-codegen` branches are the topics ported onto upstream's generated tables (`popular`
 and `documentation` also add their file to `merge-sync`'s allowlist in `ci.yml`). They replace
 `topic/popular`, `topic/documentation`, `topic/gitattributes` and `topic/generated`, which still
 hold the pre-port versions and are to be deleted: the session proxy refused the force-push and
 the deletions, so new names were used instead.
+
+Superseded upstream, pull requests closed, to be deleted: `topic/cold-start` (#33, replaced by
+`linguist-codegen` and `src/generated.rs`) and `topic/yaml-norway` (#29, replaced by
+`serde-saphyr` at build time only).
 
 Merged upstream, to be deleted: `topic/binary` ([#31](https://github.com/drshade/linguist/pull/31)),
 `topic/extension-case` ([#30](https://github.com/drshade/linguist/pull/30)) and `topic/shebang`
