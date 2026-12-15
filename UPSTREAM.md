@@ -38,14 +38,20 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 
 | Branch | Change | Public API | Status |
 |---|---|---|---|
-| `topic/popular` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | unproposed |
-| `topic/documentation` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | unproposed |
-| `topic/gitattributes` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | unproposed |
-| `topic/generated` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
+| `topic/popular-codegen` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | unproposed |
+| `topic/documentation-codegen` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | unproposed |
+| `topic/gitattributes-codegen` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | unproposed |
+| `topic/generated-codegen` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | unproposed |
 | `topic/cold-start` | Definitions compiled to static tables; lazy, literal-guarded regexes | none (internal) | superseded upstream: `linguist-codegen` and `src/generated.rs` (ab78176, e9bdb80); PR [#33](https://github.com/drshade/linguist/pull/33) can be closed |
 | `topic/yaml-norway` | Parse the definitions with `serde_norway`: `serde_yaml_ng`'s `unsafe-libyaml` is unmaintained (RUSTSEC-2024-0449) | none (dependency) | superseded upstream: `serde-saphyr`, at build time only (6c6721b); PR [#29](https://github.com/drshade/linguist/pull/29) can be closed |
 
-Merged upstream and deleted: `topic/binary` ([#31](https://github.com/drshade/linguist/pull/31)),
+The four `-codegen` branches are the topics ported onto upstream's generated tables (`popular`
+and `documentation` also add their file to `merge-sync`'s allowlist in `ci.yml`). They replace
+`topic/popular`, `topic/documentation`, `topic/gitattributes` and `topic/generated`, which still
+hold the pre-port versions and are to be deleted: the session proxy refused the force-push and
+the deletions, so new names were used instead.
+
+Merged upstream, to be deleted: `topic/binary` ([#31](https://github.com/drshade/linguist/pull/31)),
 `topic/extension-case` ([#30](https://github.com/drshade/linguist/pull/30)) and `topic/shebang`
 (offered as [#32](https://github.com/drshade/linguist/pull/32); its commits are in upstream
 `main`, with UTF-8 handling added upstream in #34). `main` took them in the upstream merge of
