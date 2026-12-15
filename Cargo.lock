@@ -514,7 +514,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-linguist"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "fancy-regex",
  "gix-attributes",

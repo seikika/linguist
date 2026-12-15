@@ -2,23 +2,29 @@
 
 Seikika's fork of [drshade/linguist](https://github.com/drshade/linguist), published as
 `seikika-linguist`. It carries changes Seikika needs while they are offered upstream:
-`.gitattributes` overrides, generated and documentation detection, and upstream's
-popular-language list. Each is a topic branch listed in [UPSTREAM.md](UPSTREAM.md); once all
-have merged upstream this crate will be deprecated in favour of `linguist`.
+`.gitattributes` overrides and generated and documentation detection. Each is a topic branch
+listed in [UPSTREAM.md](UPSTREAM.md); once all have merged upstream this crate will be
+deprecated in favour of `linguist`.
 
 The library keeps the name `linguist`, so code reads the same with either crate:
 
 ```toml
 [dependencies]
-seikika-linguist = "0.1"
+seikika-linguist = "0.2"
 ```
 
 ```rust
 use linguist::detect_language;
 ```
 
-**Upstream base:** drshade/linguist `7ff638f` (linguist 0.2.1), definitions from
+**Upstream base:** drshade/linguist `756805b` (linguist 0.2.1 with #41), definitions from
 github-linguist/linguist `ebda35e`.
+
+**0.1.0 and 0.1.1 are yanked.** Their `GitAttributes` matched patterns with a translation of
+git's `wildmatch.c` and carried test cases from git's `t/t3070-wildmatch.sh`. git is GPLv2, so
+that code could not be offered under this crate's MIT licence. From 0.2.0, `gix-attributes`
+(MIT OR Apache-2.0) does the matching, and a test checks the results against `git check-attr`.
+Use 0.2.0 or later.
 
 The rest of this README is upstream's.
 

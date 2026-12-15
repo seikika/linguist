@@ -38,16 +38,17 @@ git -c push.negotiate=true push origin BRANCH   # push.negotiate helps on shallo
 
 | Branch | Change | Public API | Status |
 |---|---|---|---|
-| `topic/popular-codegen` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | PR open [#41](https://github.com/drshade/linguist/pull/41) |
+| `topic/popular-codegen` | Vendor `popular.yml`; `linguist-codegen` emits it as `POPULAR` (language IDs) | `is_popular(&str) -> bool`, `popular_languages() -> Vec<DetectedLanguage>` | Merged upstream ([#41](https://github.com/drshade/linguist/pull/41), `756805b`); `main` merged it on 2026-12-15. Delete the branch. |
 | `topic/documentation-codegen` | Vendor `documentation.yml`; `linguist-codegen` emits it as `DOCUMENTATION` | `is_documentation(path) -> Result<bool>`, `definitions::DOCUMENTATION` | PR open [#42](https://github.com/drshade/linguist/pull/42) |
-| `topic/gitattributes-codegen` | `linguist-*` overrides from `.gitattributes` with git's pattern rules | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | PR open [#44](https://github.com/drshade/linguist/pull/44) |
+| `topic/gitattributes-codegen` | `linguist-*` overrides from `.gitattributes`, matched by `gix-attributes` and checked against `git check-attr` | `GitAttributes::{new, parse, add, for_path}`, `LinguistAttributes` | PR open [#44](https://github.com/drshade/linguist/pull/44) |
 | `topic/generated-codegen` | Port of upstream's `generated.rb`, in `src/generated_code.rs` (`src/generated.rs` is codegen output) | `is_generated(path, Option<&str>) -> Result<bool>` | PR open [#43](https://github.com/drshade/linguist/pull/43) |
 
 The four `-codegen` branches are the topics ported onto upstream's generated tables (`popular`
 and `documentation` also add their file to `merge-sync`'s allowlist in `ci.yml`). They replace
 `topic/popular`, `topic/documentation`, `topic/gitattributes` and `topic/generated`, which still
 hold the pre-port versions and are to be deleted: the session proxy refused the force-push and
-the deletions, so new names were used instead.
+the deletions, so new names were used instead. Delete `topic/gitattributes` first: it still
+carries the `wildmatch.c` translation (see the provenance rule below).
 
 Superseded upstream, pull requests closed, to be deleted: `topic/cold-start` (#33, replaced by
 `linguist-codegen` and `src/generated.rs`) and `topic/yaml-norway` (#29, replaced by
@@ -84,11 +85,18 @@ it). Update this table in the same commit that changes a topic's state.
   which fetches it from the pinned commit and leaves the existing files unchanged.
 - New code goes in its own module (`src/<topic>.rs`) and is re-exported from `src/lib.rs`, so
   topics touch as few shared lines as possible.
+- Port behaviour only from sources whose licence allows it under MIT, such as github-linguist's
+  Ruby code (MIT). Never translate code from, or copy tests out of, git or any other GPL
+  project. Use a permissively licensed crate instead, or write tests against the real tool's
+  behaviour, as `tests/gitattributes_git.rs` does with `git check-attr`. Say where ported code
+  came from in its doc comment. 0.1.0 and 0.1.1 were yanked because `GitAttributes` translated
+  git's `wildmatch.c` and carried cases from `t/t3070-wildmatch.sh`.
 
 ### Keeping topics current
 
 When upstream `main` moves, rebase each open topic and force-push it with a lease (never
-`main`):
+`main`). Where force-pushes are refused (as from agent sessions), merge upstream `main` into
+the topic instead and push normally; the pull request updates the same way:
 
 ```bash
 git fetch upstream
