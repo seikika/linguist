@@ -1,7 +1,7 @@
 //! Interpreter detection from a `#!` line, ported from upstream's `lib/linguist/shebang.rb`.
 
 use crate::error::Result;
-use crate::{DetectedLanguage, indexed};
+use crate::{DetectedLanguage, tables};
 use fancy_regex::Regex;
 use std::sync::LazyLock;
 
@@ -62,7 +62,8 @@ fn is_env_option(token: &str) -> bool {
 
 /// An `env` variable assignment such as `FOO=bar` (`/\S+=\S+/`).
 fn is_env_assignment(token: &str) -> bool {
-    token.len() >= 3 && token[1..token.len() - 1].contains('=')
+    let bytes = token.as_bytes();
+    bytes.len() >= 3 && bytes[1..bytes.len() - 1].contains(&b'=')
 }
 
 /// The multi-line shell trick `exec ruby "$0" "$@"`, used to run a script with an interpreter
@@ -189,7 +190,5 @@ pub fn detect_language_by_shebang(file_contents: &str) -> Result<Vec<DetectedLan
     let Some(interpreter) = shebang_interpreter(file_contents) else {
         return Ok(vec![]);
     };
-    Ok(crate::detected_languages(
-        indexed::languages_by_interpreter(&interpreter),
-    ))
+    Ok(tables::INTERPRETERS.languages(&interpreter))
 }

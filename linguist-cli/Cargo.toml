@@ -1,0 +1,21 @@
+[package]
+name = "linguist-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Identify programming languages in files and summarize repositories"
+# The fork publishes only seikika-linguist; linguist-cli is upstream's crate (see UPSTREAM.md).
+publish = false
+
+[[bin]]
+name = "linguist"
+path = "src/main.rs"
+
+[dependencies]
+linguist = { path = "..", package = "seikika-linguist" }
+clap = { version = "4", features = ["derive"] }
+ignore = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

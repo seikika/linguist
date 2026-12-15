@@ -1,5 +1,4 @@
-//! Programming language detection library inspired by GitHub Linguist (and
-//! using it's language and heuristic datasets)
+//! Programming language detection using GitHub Linguist definitions.
 //!
 //! This crate provides fast, accurate programming language detection using:
 //! - File extension matching
@@ -9,17 +8,12 @@
 //! - Content-based heuristic disambiguation
 //! - Vendored file detection
 //! - Binary content detection ([`is_binary`], git's rule)
-//! - Upstream's list of popular languages ([`is_popular`], [`popular_languages`])
-//! - Documentation file detection ([`is_documentation`])
-//! - Linguist overrides from `.gitattributes` ([`GitAttributes`])
-//! - Generated file detection ([`is_generated`])
 //!
 //! [`detect_language`] combines these into a single answer, in the same order as upstream
 //! linguist; the individual `detect_language_by_*` functions and [`disambiguate`] remain
 //! available for callers that need one strategy on its own.
 //!
-//! All language data is compiled into static tables at build time, so the first call in a
-//! process pays no parsing or indexing cost.
+//! Detection uses precomputed lookup tables bundled with the crate.
 
 pub mod definitions;
 pub mod error;
@@ -27,22 +21,14 @@ pub(crate) mod indexed;
 pub mod utils;
 
 mod binary;
-mod documentation;
-mod generated;
-mod gitattributes;
-mod popular;
 mod shebang;
+mod tables;
 
-use definitions::RuleData;
-use linguist_types::Language;
+pub use definitions::{Language, LanguageType};
 use std::path::Path;
 
-pub use binary::is_binary;
-pub use documentation::is_documentation;
+pub use binary::{BINARY_SCAN_LENGTH, is_binary};
 pub use error::{LinguistError, Result};
-pub use generated::is_generated;
-pub use gitattributes::{GitAttributes, LinguistAttributes};
-pub use popular::{is_popular, popular_languages};
 pub use shebang::{detect_language_by_shebang, shebang_interpreter};
 
 /// Represents a detected programming language.
@@ -55,6 +41,25 @@ pub struct DetectedLanguage {
 
     /// The full language definition with metadata (type, color, extensions, etc.)
     pub definition: &'static Language,
+}
+
+impl From<&'static Language> for DetectedLanguage {
+    fn from(definition: &'static Language) -> Self {
+        Self {
+            name: definition.name,
+            definition,
+        }
+    }
+}
+
+/// A detection strategy reported by [`detect_language_with_trace`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Strategy {
+    Modeline,
+    Filename,
+    Shebang,
+    Extension,
+    Heuristics,
 }
 
 /// Detects a file's language by running each detection strategy in turn.
@@ -118,52 +123,60 @@ pub fn detect_language<P: AsRef<Path>>(
     filepath: P,
     file_contents: Option<&str>,
 ) -> Result<Vec<DetectedLanguage>> {
+    detect_language_with_trace(filepath, file_contents, |_, _| {})
+}
+
+/// Run [`detect_language`] and report the matches of each strategy that runs.
+/// The callback sees each strategy's results before candidate narrowing.
+pub fn detect_language_with_trace(
+    filepath: impl AsRef<Path>,
+    file_contents: Option<&str>,
+    mut report: impl FnMut(Strategy, &[DetectedLanguage]),
+) -> Result<Vec<DetectedLanguage>> {
     let path = filepath.as_ref();
 
     if let Some(content) = file_contents {
         let by_modeline = detect_language_by_modeline(content)?;
+        report(Strategy::Modeline, &by_modeline);
         if !by_modeline.is_empty() {
             return Ok(by_modeline);
         }
     }
 
     let candidates = detect_language_by_filename(path)?;
+    report(Strategy::Filename, &candidates);
     if candidates.len() == 1 {
         return Ok(candidates);
     }
 
     let candidates = match file_contents {
-        Some(content) => narrow_candidates(candidates, detect_language_by_shebang(content)?),
+        Some(content) => {
+            let found = detect_language_by_shebang(content)?;
+            report(Strategy::Shebang, &found);
+            narrow_candidates(candidates, found)
+        }
         None => candidates,
     };
     if candidates.len() == 1 {
         return Ok(candidates);
     }
 
-    let candidates = narrow_candidates(candidates, detect_language_by_extension(path)?);
+    let extensions = detect_language_by_extension(path)?;
+    report(Strategy::Extension, &extensions);
+    let candidates = narrow_candidates(candidates, extensions);
     if candidates.len() <= 1 {
         return Ok(candidates);
     }
 
     if let Some(content) = file_contents {
         let by_content = disambiguate(path, content)?;
+        report(Strategy::Heuristics, &by_content);
         if !by_content.is_empty() {
             return Ok(by_content);
         }
     }
 
     Ok(candidates)
-}
-
-/// The language at `index` in the static language table.
-fn detected_language(index: u16) -> DetectedLanguage {
-    let (name, definition) = definitions::language(index);
-    DetectedLanguage { name, definition }
-}
-
-/// The languages at these indices in the static language table.
-fn detected_languages(indices: &[u16]) -> Vec<DetectedLanguage> {
-    indices.iter().copied().map(detected_language).collect()
 }
 
 /// Narrows `candidates` to those also in `found`, as upstream's strategies do. An empty
@@ -230,9 +243,9 @@ pub fn detect_language_by_extension<P: AsRef<Path>>(filepath: P) -> Result<Vec<D
     // ignores case: `Cinc.Dockerfile` has the extension `.dockerfile`.
     let extensions = utils::extract_extensions(&filename_str.to_lowercase());
     for extension in extensions.iter().rev() {
-        let matching_languages = detected_languages(indexed::languages_by_extension(extension));
-        if !matching_languages.is_empty() {
-            return Ok(matching_languages);
+        let matches = tables::EXTENSIONS.languages(extension);
+        if !matches.is_empty() {
+            return Ok(matches);
         }
     }
 
@@ -271,11 +284,7 @@ pub fn detect_language_by_filename<P: AsRef<Path>>(filepath: P) -> Result<Vec<De
     //
     let filename_str = utils::get_filename_from_path(filepath.as_ref())?;
 
-    // Use the filename index (a binary search over a static table)
-    //
-    Ok(detected_languages(indexed::languages_by_filename(
-        filename_str,
-    )))
+    Ok(tables::FILENAMES.languages(filename_str))
 }
 
 /// Number of lines searched for a modeline at each end of the file (upstream's `SEARCH_SCOPE`).
@@ -327,22 +336,7 @@ pub fn detect_language_by_modeline(file_contents: &str) -> Result<Vec<DetectedLa
     let footer = &lines[lines.len().saturating_sub(MODELINE_SEARCH_SCOPE)..];
     let haystack = [header, footer].concat().join("\n");
 
-    // Each modeline regex is only compiled (and run) when the text holds the literals it needs
-    let modelines = [
-        (
-            indexed::may_have_emacs_modeline(&haystack),
-            &indexed::EMACS_MODELINE,
-        ),
-        (
-            indexed::may_have_vim_modeline(&haystack),
-            &indexed::VIM_MODELINE,
-        ),
-    ];
-    for regex in modelines
-        .into_iter()
-        .filter(|(possible, _)| *possible)
-        .map(|(_, regex)| &**regex)
-    {
+    for regex in indexed::MODELINE_REGEXES.iter() {
         let captures = regex
             .captures(&haystack)
             .map_err(|e| LinguistError::InvalidRegex {
@@ -355,9 +349,10 @@ pub fn detect_language_by_modeline(file_contents: &str) -> Result<Vec<DetectedLa
 
         // Like upstream's `find_by_alias`, fall back to the part before a comma
         let mode = mode.as_str().to_lowercase();
-        let index = indexed::language_by_alias(&mode)
-            .or_else(|| indexed::language_by_alias(mode.split(',').next()?));
-        return Ok(index.map(detected_language).into_iter().collect());
+        let id = tables::ALIASES
+            .get(&mode)
+            .or_else(|| tables::ALIASES.get(mode.split(',').next()?));
+        return Ok(id.map(tables::detected).into_iter().collect());
     }
 
     Ok(vec![])
@@ -367,7 +362,6 @@ pub fn detect_language_by_modeline(file_contents: &str) -> Result<Vec<DetectedLa
 ///
 /// When multiple languages share the same file extension, this function uses
 /// regex-based heuristics to determine the most likely language based on file content.
-/// Uses a pre-built index for O(1) extension lookup performance.
 ///
 /// Automatically handles UTF-8 BOM (Byte Order Mark) if present at the beginning
 /// of the file content, which is common in files created by Windows/Visual Studio.
@@ -405,21 +399,15 @@ pub fn disambiguate<P: AsRef<Path>>(
         .strip_prefix('\u{FEFF}')
         .unwrap_or(file_contents);
 
-    // Look up disambiguations in the static index (a binary search). Upstream's
-    // `Heuristics#matches?` lowercases the filename, so case is ignored here too.
     for extension in &utils::extract_extensions(&filename_str.to_lowercase()) {
-        // Try each disambiguation that applies to this extension
-        for disambiguation in indexed::disambiguations_by_extension(extension) {
-            // Try each rule in this disambiguation
-            for rule in disambiguation.rules {
+        for &id in tables::BY_EXTENSION.get(extension).unwrap_or_default() {
+            for rule in tables::HEURISTICS[id].rules {
                 if evaluate_rule(rule, content)?
-                    && let Some(lang_names) = rule.language
+                    && let Some(names) = rule.language
                 {
-                    // A hit: return the rule's languages that languages.yml defines
-                    return Ok(lang_names
+                    return Ok(names
                         .iter()
-                        .filter_map(|name| definitions::language_index(name))
-                        .map(detected_language)
+                        .filter_map(|name| definitions::language(name).map(DetectedLanguage::from))
                         .collect());
                 }
             }
@@ -433,7 +421,7 @@ pub fn disambiguate<P: AsRef<Path>>(
 
 /// Helper function to evaluate a single heuristic rule against file contents
 ///
-fn evaluate_rule(rule: &RuleData, file_contents: &str) -> Result<bool> {
+fn evaluate_rule(rule: &definitions::HeuristicRule, file_contents: &str) -> Result<bool> {
     // If there's an 'and' clause, all sub-rules must match
     //
     if let Some(and_rules) = rule.and {
@@ -448,32 +436,30 @@ fn evaluate_rule(rule: &RuleData, file_contents: &str) -> Result<bool> {
     // Check named_pattern first
     //
     if let Some(named_pattern) = rule.named_pattern {
-        match indexed::named_pattern(named_pattern) {
-            Some(patterns) => {
-                if !utils::matches_pattern_indices(patterns, file_contents)? {
+        match definitions::named_pattern(named_pattern) {
+            Some(pattern) => {
+                if !utils::matches_patterns(pattern, file_contents)? {
                     return Ok(false);
                 }
             }
             None => {
-                return Err(LinguistError::MissingNamedPattern(
-                    named_pattern.to_string(),
-                ));
+                return Err(LinguistError::MissingNamedPattern(named_pattern.to_owned()));
             }
         }
     }
 
     // Check positive pattern
     //
-    if let Some(patterns) = rule.pattern
-        && !utils::matches_pattern_indices(patterns, file_contents)?
+    if let Some(pattern) = rule.pattern
+        && !utils::matches_patterns(pattern, file_contents)?
     {
         return Ok(false);
     }
 
     // Check negative pattern
     //
-    if let Some(neg_patterns) = rule.negative_pattern
-        && utils::matches_pattern_indices(neg_patterns, file_contents)?
+    if let Some(neg_pattern) = rule.negative_pattern
+        && utils::matches_patterns(neg_pattern, file_contents)?
     {
         return Ok(false);
     }
@@ -513,8 +499,9 @@ pub fn is_vendored<P: AsRef<Path>>(filepath: P) -> Result<bool> {
         .to_str()
         .ok_or_else(|| LinguistError::InvalidPath(format!("{path:?}")))?;
 
-    // Check if the path matches any vendor pattern (each compiled on first use, and only
-    // tried when the path contains one of the literals a match requires)
+    // Check if the path matches any precompiled vendor pattern
     //
-    Ok(indexed::matches_vendor_pattern(path_str))
+    Ok(indexed::VENDOR_PATTERNS
+        .iter()
+        .any(|regex| regex.is_match(path_str).unwrap_or(false)))
 }

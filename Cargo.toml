@@ -1,16 +1,25 @@
 [workspace]
-members = ["linguist-types"]
+members = ["linguist-cli", "linguist-codegen"]
+
+[workspace.package]
+version = "0.2.1"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/drshade/linguist"
 
 [package]
 name = "seikika-linguist"
+# seikika-linguist has its own version line, independent of upstream's workspace version.
 version = "0.1.1"
-edition = "2024"
-rust-version = "1.88"
-
-description = "Seikika's fork of the linguist crate: language detection based on GitHub Linguist, plus shebang, .gitattributes, generated, documentation and binary detection."
-license = "MIT"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 repository = "https://github.com/seikika/linguist"
 readme = "README.md"
+description = "Seikika's fork of the linguist crate: language detection based on GitHub Linguist, plus .gitattributes, generated, documentation and popular-language detection."
+exclude = ["/definitions"]
+
 keywords = ["language", "detection", "linguist", "github", "syntax"]
 categories = ["development-tools", "parsing", "text-processing"]
 
@@ -19,23 +28,5 @@ categories = ["development-tools", "parsing", "text-processing"]
 [lib]
 name = "linguist"
 
-[[bin]]
-name = "linguist"
-path = "src/main.rs"
-required-features = ["cli"]
-
 [dependencies]
-linguist-types = { path = "linguist-types", version = "0.1" }
-serde = { version = "1", features = ["derive"] }
-serde_norway = "0.9"
-fancy-regex = "0.20"
-clap = { version = "4", features = ["derive"], optional = true }
-
-[features]
-cli = ["dep:clap"]
-
-[build-dependencies]
-linguist-types = { path = "linguist-types", version = "0.1" }
-serde = "1"
-serde_norway = "0.9"
-regex-syntax = "0.8"
+fancy-regex = "0.21"

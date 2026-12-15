@@ -2,10 +2,9 @@
 
 Seikika's fork of [drshade/linguist](https://github.com/drshade/linguist), published as
 `seikika-linguist`. It carries changes Seikika needs while they are offered upstream:
-shebang detection, `.gitattributes` overrides, generated, documentation and binary
-detection, upstream's popular-language list, and a faster cold start. Each is a topic branch
-listed in [UPSTREAM.md](UPSTREAM.md); once all have merged upstream this crate will be
-deprecated in favour of `linguist`.
+`.gitattributes` overrides, generated and documentation detection, and upstream's
+popular-language list. Each is a topic branch listed in [UPSTREAM.md](UPSTREAM.md); once all
+have merged upstream this crate will be deprecated in favour of `linguist`.
 
 The library keeps the name `linguist`, so code reads the same with either crate:
 
@@ -18,8 +17,8 @@ seikika-linguist = "0.1"
 use linguist::detect_language;
 ```
 
-**Upstream base:** drshade/linguist `d6f1fdc` (linguist 0.1.18), definitions from
-github-linguist/linguist `14ac04a`.
+**Upstream base:** drshade/linguist `7ff638f` (linguist 0.2.1), definitions from
+github-linguist/linguist `ebda35e`.
 
 The rest of this README is upstream's.
 
@@ -40,10 +39,6 @@ A Rust library for programming language detection, inspired by [GitHub Linguist]
 - Disambiguate between multiple languages using content heuristics
 - Identify vendored/third-party files
 - Tell binary content from text, by git's rule
-- Upstream's list of popular languages, for pickers and summaries
-- Identify documentation (`README`, `LICENSE`, `docs/`, …) as upstream excludes it from statistics
-- Read linguist overrides from `.gitattributes` (`linguist-language`, `linguist-vendored`, …)
-- Identify generated files (lock files, minified code, generator output), as upstream does
 
 ## Usage
 
@@ -137,71 +132,57 @@ let content = if is_binary(&bytes) { None } else { std::str::from_utf8(&bytes).o
 let languages = detect_language("assets/logo.png", content)?;
 ```
 
-### Popular Languages
-
-`popular.yml` lists the languages GitHub shows first in its pickers. It doesn't affect detection.
-
-```rust
-use linguist::{is_popular, popular_languages};
-
-assert!(is_popular("Rust"));
-let names: Vec<&str> = popular_languages().iter().map(|lang| lang.name).collect();
-assert_eq!(names[0], "C");
-```
-
-### Check if Documentation
-
-```rust
-use linguist::is_documentation;
-
-assert!(is_documentation("docs/guide.md")?);
-assert!(is_documentation("crates/foo/README.md")?);
-assert!(!is_documentation("src/main.rs")?);
-```
-
-### Read `.gitattributes` Overrides
-
-Repositories override detection with `linguist-language`, `linguist-vendored`, `linguist-generated`,
-`linguist-documentation` and `linguist-detectable` in `.gitattributes`. `GitAttributes` evaluates
-them with git's pattern rules; a `None` field means "not overridden, use detection".
-
-```rust
-use linguist::GitAttributes;
-
-let mut attributes = GitAttributes::parse(&std::fs::read_to_string(".gitattributes")?, "");
-attributes.add("*.inc linguist-language=PHP\n", "web"); // web/.gitattributes
-
-let attrs = attributes.for_path("web/header.inc")?;
-assert_eq!(attrs.detected_language().unwrap().name, "PHP");
-```
-
-### Check if Generated
-
-Path rules (lock files, `node_modules/`, `*.designer.cs`, …) need no content; content rules
-(minified code, `// Code generated … DO NOT EDIT`, protobuf headers, …) apply when it is given.
-
-```rust
-use linguist::is_generated;
-
-assert!(is_generated("Cargo.lock", None)?);
-let content = std::fs::read_to_string("api/client.go")?;
-let generated = is_generated("api/client.go", Some(&content))?;
-```
-
 ## Command-line tool
 
-A small CLI is included behind the optional `cli` feature (so library users don't pull in its dependencies):
+Install the `linguist` executable with `cargo install linguist-cli`. From a checkout,
+run `cargo run -p linguist-cli -- <paths>`.
+
+```console
+$ linguist src/lib.rs
+Rust
+$ linguist --explain src/lib.rs
+Extension     RenderScript, Rust, XML
+Heuristics    Rust
+Result        Rust
+```
+
+With multiple files, each result includes its path. Ambiguous files show every remaining
+candidate. Use `--all` for independent strategy results or select strategies with
+`--by-extension`, `--by-filename` and `--by-content`.
 
 ```bash
-cargo install linguist --features cli
-linguist src/main.rs Makefile script.py
+linguist .                         # language totals by bytes
+linguist --files src               # one result per file
+linguist --include-vendored .      # include third-party code
+linguist --json .                  # totals as a JSON array
+git ls-files | linguist --stdin    # one file path per input line
 ```
+
+Directory scans honor ignore files, skip Git metadata, symlinks, binary files and
+vendored paths, and count each scanned file once in the totals. Shares are percentages
+of scanned bytes. Unresolved files contribute to the Unknown or Ambiguous totals.
+Explicit file arguments bypass directory filters and show `Binary` for binary content.
+For non-UTF-8 text the detector uses the path alone.
+
+`--files` and `--explain` select per-file output for directories. With `--json`,
+file records contain `path`, `languages`, `binary` and optional `steps`.
+Summary records contain `language`, `files`, `bytes` and `share`. Read failures go
+to stderr and set exit status 1. Successfully processed files still appear on stdout.
+
+## Migrating from 0.1
+
+Import `Language` and `LanguageType` from `linguist`. The library bundles generated
+tables, and `DetectedLanguage::definition` borrows a static row. Metadata uses
+`&'static str` and slices in place of owned strings and vectors. Use
+`linguist::definitions::language("Rust")` for exact lookup or iterate over
+`definitions::LANGUAGES`. Heuristic pattern IDs refer to `definitions::PATTERNS`
+within the same snapshot. The public metadata types no longer derive Serde traits.
 
 ## Acknowledgments
 
 Special thanks to [@vcfxb](https://github.com/vcfxb) for graciously donating the crates.io name "linguist" to this project!
 
-This project is inspired by and uses language definitions from [GitHub Linguist](https://github.com/github/linguist), maintained by GitHub and its contributors. The language definitions and data files in `definitions/` (`languages.yml`, `heuristics.yml`, `vendor.yml` and the others fetched by `definitions/pull-new.sh`) are derived from this project.
+This project is inspired by and uses language definitions from [GitHub Linguist](https://github.com/github/linguist), maintained by GitHub and its contributors. The language definitions (`definitions/languages.yml`, `definitions/heuristics.yml`, `definitions/vendor.yml`) are derived from this project.
 
 ## Contributing
 

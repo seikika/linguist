@@ -4,9 +4,22 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Dispatched by sync-upstream.yml on its PR branch: PRs opened with GITHUB_TOKEN
-  # don't fire `pull_request`, but workflow_dispatch is the sanctioned exception.
   workflow_dispatch:
+    inputs:
+      sync_pr:
+        description: Upstream sync PR number (automation only)
+        type: string
+      sync_sha:
+        description: Expected upstream sync commit (automation only)
+        type: string
+
+permissions:
+  contents: read
+
+# Supersede stale PR checks without cancelling main builds or releases.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -23,16 +36,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Formatting
         run: cargo fmt --all --check
-      - name: Clippy (library only)
-        run: cargo clippy --all-targets -- -D warnings
-      - name: Clippy (with cli feature)
-        run: cargo clippy --all-targets --features cli -- -D warnings
+      - name: Verify generated tables
+        run: |
+          git ls-files --error-unmatch src/generated.rs
+          cargo run --locked -p linguist-codegen
+          git diff --exit-code -- src/generated.rs
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Fetch test samples (pinned to definitions/UPSTREAM_COMMIT)
         run: bash tests/pull-samples.sh
-      - name: Test (library only)
-        run: cargo test
-      - name: Test (with cli feature)
-        run: cargo test --features cli
+      - name: Test workspace
+        run: cargo test --workspace --locked
 
   msrv:
     name: MSRV (rust-version in Cargo.toml)
@@ -47,4 +61,4 @@ jobs:
           toolchain: ${{ steps.msrv.outputs.version }}
       - uses: Swatinem/rust-cache@v2
       - name: Check on MSRV toolchain
-        run: cargo check --all-targets --features cli
+        run: cargo check --workspace --all-targets --locked
